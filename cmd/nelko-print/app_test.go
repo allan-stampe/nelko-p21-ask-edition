@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image/png"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -313,7 +314,7 @@ func TestDiagnosticsLogExportAndLanguage(t *testing.T) {
 		t.Fatal("communication view can be edited")
 	}
 	text := a.communicationLogText()
-	for _, want := range []string{"v1.0.2", "COM5", "TX 3 bytes", "RX 7 bytes", "ASCII:", "HEX:", "1b 21 6f"} {
+	for _, want := range []string{"v1.0.3", "COM5", "TX 3 bytes", "RX 7 bytes", "ASCII:", "HEX:", "1b 21 6f"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("export missing %q", want)
 		}
@@ -443,5 +444,27 @@ func TestSavedCOMPortRestoredAcrossRestart(t *testing.T) {
 	case <-second.closed:
 	case <-time.After(2 * time.Second):
 		t.Fatal("cancelled restart connection not closed")
+	}
+}
+
+// The native serial open returns a nil *Printer on failure. Before the fix,
+// assigning it directly to the printerConnection interface made Close panic.
+func TestFailedNativeSerialOpenDoesNotCrash(t *testing.T) {
+	a := testApp(t)
+	a.fyneApp.Preferences().SetBool("ask.autoReconnect", false)
+	port := filepath.Join(t.TempDir(), "missing-serial-device")
+	s := &connectionSession{stop: make(chan struct{}), failed: make(chan struct{}, 1)}
+	a.connMu.Lock()
+	a.connection = s
+	a.connMu.Unlock()
+	a.runConnection(s, port, "P21", "port")
+	if a.isConnected() || a.sessionCurrent(s) {
+		t.Fatal("failed open left an active connection")
+	}
+	if !strings.Contains(a.statusLabel.Text, port) {
+		t.Fatalf("connection error not visible: %q", a.statusLabel.Text)
+	}
+	if a.connectBtn.Disabled() {
+		t.Fatal("connect button not available for retry")
 	}
 }

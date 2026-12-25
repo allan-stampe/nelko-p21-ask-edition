@@ -2,7 +2,7 @@ param([Parameter(Mandatory=$true)][string]$Exe)
 $ErrorActionPreference = 'Stop'
 $path = (Resolve-Path $Exe).Path
 $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($path)
-if ($version.FileVersion -ne '1.0.2.0' -or $version.ProductVersion -ne '1.0.2.0') {
+if ($version.FileVersion -ne '1.0.3.0' -or $version.ProductVersion -ne '1.0.3.0') {
     throw "Incorrect Windows version metadata: $($version.FileVersion) / $($version.ProductVersion)"
 }
 Add-Type @'

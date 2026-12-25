@@ -22,7 +22,7 @@ jobs:
           cache: true
       - name: Verify application version and release tag
         env:
-          PACKAGE_VERSION: '1.0.2'
+          PACKAGE_VERSION: '1.0.3'
         run: |
           python3 - <<'PYVERSION'
           import os, re
@@ -74,24 +74,24 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p dist
-          go build -mod=readonly -trimpath -ldflags="-s -w -H=windowsgui" -o dist/NELKO-P21-ASK-Edition-v1.0.2-windows-amd64.exe ./cmd/nelko-print
+          go build -mod=readonly -trimpath -ldflags="-s -w -H=windowsgui" -o dist/NELKO-P21-ASK-Edition-v1.0.3-windows-amd64.exe ./cmd/nelko-print
       - name: Verify embedded PE icon resources
         shell: pwsh
-        run: python tools/verify_windows_icon.py --exe dist/NELKO-P21-ASK-Edition-v1.0.2-windows-amd64.exe
+        run: python tools/verify_windows_icon.py --exe dist/NELKO-P21-ASK-Edition-v1.0.3-windows-amd64.exe
       - name: Verify icons load through Windows APIs and check version metadata
         shell: pwsh
-        run: ./tools/verify_windows_icon.ps1 -Exe dist/NELKO-P21-ASK-Edition-v1.0.2-windows-amd64.exe
+        run: ./tools/verify_windows_icon.ps1 -Exe dist/NELKO-P21-ASK-Edition-v1.0.3-windows-amd64.exe
       - name: Package with original license and credits
         shell: pwsh
         run: |
-          Copy-Item LICENSE, README.md, CHANGELOG.md, ROADMAP.md, docs/WINDOWS-11-TEST.md, docs/PRINT-DIAGNOSTICS-v1.0.1.md, docs/RELEASE-v1.0.2.md dist/
+          Copy-Item LICENSE, README.md, CHANGELOG.md, ROADMAP.md, docs/WINDOWS-11-TEST.md, docs/PRINT-DIAGNOSTICS-v1.0.1.md, docs/RELEASE-v1.0.3.md dist/
           Copy-Item cmd/nelko-print/assets/app-icon.ico dist/NELKO-P21-ASK-Edition.ico
           Copy-Item docs/WINDOWS-ICON-v1.0.2.md dist/
-          Compress-Archive -Path dist/* -DestinationPath NELKO-P21-ASK-Edition-v1.0.2-windows-amd64.zip
+          Compress-Archive -Path dist/* -DestinationPath NELKO-P21-ASK-Edition-v1.0.3-windows-amd64.zip
       - name: Upload Windows download
         uses: actions/upload-artifact@v4
         with:
-          name: NELKO-P21-ASK-Edition-v1.0.2-windows-amd64
-          path: NELKO-P21-ASK-Edition-v1.0.2-windows-amd64.zip
+          name: NELKO-P21-ASK-Edition-v1.0.3-windows-amd64
+          path: NELKO-P21-ASK-Edition-v1.0.3-windows-amd64.zip
           if-no-files-found: error
           retention-days: 30

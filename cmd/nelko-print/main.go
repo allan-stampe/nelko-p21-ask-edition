@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	AppVersion = "1.0.2"
+	AppVersion = "1.0.3"
 	AppName    = "NELKO P21 – ASK Edition"
 )
 

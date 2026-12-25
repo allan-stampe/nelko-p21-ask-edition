@@ -53,6 +53,10 @@ func (a *App) disconnect() {
 }
 
 func (a *App) resetConnectionUI() {
+	a.resetConnectionUIWithStatus(a.tr("Disconnected"))
+}
+
+func (a *App) resetConnectionUIWithStatus(status string) {
 	a.uiMu.Lock()
 	defer a.uiMu.Unlock()
 	a.connMu.Lock()
@@ -66,7 +70,7 @@ func (a *App) resetConnectionUI() {
 	a.btDeviceSelect.Enable()
 	a.refreshBTBtn.Enable()
 	a.printBtn.Disable()
-	a.statusLabel.SetText(a.tr("Disconnected"))
+	a.statusLabel.SetText(status)
 	a.batteryLabel.SetText(a.tr("Battery: unknown"))
 }
 
@@ -187,7 +191,13 @@ func (a *App) runConnection(s *connectionSession, target, name, mode string) {
 			if a.dialPrinter != nil {
 				p, err = a.dialPrinter(path)
 			} else {
-				p, err = printer.ConnectWithLog(path, a.commLog)
+				// Assign a concrete *Printer to the interface only after a successful open.
+				// A typed nil pointer inside an interface is not nil and Close would panic.
+				var opened *printer.Printer
+				opened, err = printer.ConnectWithLog(path, a.commLog)
+				if err == nil && opened != nil {
+					p = opened
+				}
 			}
 		}
 		if !a.sessionCurrent(s) {
@@ -197,7 +207,7 @@ func (a *App) runConnection(s *connectionSession, target, name, mode string) {
 			a.commLog.Record(target, "ERROR", nil, err.Error())
 			closePort()
 			a.withSessionUI(s, func() { a.statusLabel.SetText(fmt.Sprintf(a.tr("Connection failed: %v"), err)) })
-			if !a.retryConnection(s) {
+			if !a.retryConnection(s, fmt.Sprintf(a.tr("Connection failed: %v"), err)) {
 				return
 			}
 			continue
@@ -247,13 +257,13 @@ func (a *App) runConnection(s *connectionSession, target, name, mode string) {
 			a.statusLabel.SetText(a.tr("Printer disconnected"))
 		})
 		closePort()
-		if !a.retryConnection(s) {
+		if !a.retryConnection(s, a.tr("Printer disconnected")) {
 			return
 		}
 	}
 }
 
-func (a *App) retryConnection(s *connectionSession) bool {
+func (a *App) retryConnection(s *connectionSession, reason string) bool {
 	if !a.sessionCurrent(s) {
 		return false
 	}
@@ -265,10 +275,10 @@ func (a *App) retryConnection(s *connectionSession) bool {
 			s.once.Do(func() { close(s.stop) })
 		}
 		a.connMu.Unlock()
-		a.resetConnectionUI()
+		a.resetConnectionUIWithStatus(reason)
 		return false
 	}
-	a.withSessionUI(s, func() { a.statusLabel.SetText(a.tr("Waiting to reconnect...")) })
+	a.withSessionUI(s, func() { a.statusLabel.SetText(reason + "\n" + a.tr("Waiting to reconnect...")) })
 	timer := time.NewTimer(5 * time.Second)
 	defer timer.Stop()
 	select {

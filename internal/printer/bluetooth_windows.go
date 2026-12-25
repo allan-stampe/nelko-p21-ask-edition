@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"go.bug.st/serial"
+
 	"golang.org/x/sys/windows/registry"
 )
 
@@ -35,7 +37,10 @@ func ListPairedBluetoothDevices() ([]BluetoothDevice, error) {
 
 	// If no BT-specific ports found, list all COM ports
 	if len(devices) == 0 {
-		ports, _ := ListSerialPorts()
+		ports, err := ListSerialPorts()
+		if err != nil {
+			return nil, err
+		}
 		for _, port := range ports {
 			devices = append(devices, BluetoothDevice{
 				Name: port,
@@ -101,10 +106,7 @@ func EstablishRFCOMM(mac string, channel int, statusCallback func(string)) (*RFC
 		return nil, fmt.Errorf("invalid COM port: %s", mac)
 	}
 
-	// For COM ports > 9, need to use \\.\COM10 format
-	if len(mac) > 4 {
-		comPath = `\\.\` + mac
-	}
+	// go.bug.st/serial adds the Windows device prefix itself, even for COM10+.
 
 	conn := &RFCOMMConnection{
 		DevicePath: comPath,
@@ -140,34 +142,8 @@ func GetExistingRFCOMMConnections() ([]string, error) {
 
 // ListSerialPorts enumerates available COM ports on Windows
 func ListSerialPorts() ([]string, error) {
-	var ports []string
-
-	// Read from registry
-	key, err := registry.OpenKey(registry.LOCAL_MACHINE, `HARDWARE\DEVICEMAP\SERIALCOMM`, registry.READ)
-	if err != nil {
-		// Fallback: check common COM ports
-		for i := 1; i <= 20; i++ {
-			port := fmt.Sprintf("COM%d", i)
-			// Try to check if port exists (this is a rough check)
-			ports = append(ports, port)
-		}
-		return ports[:4], nil // Return first 4 as fallback
-	}
-	defer key.Close()
-
-	names, err := key.ReadValueNames(-1)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, name := range names {
-		val, _, err := key.GetStringValue(name)
-		if err == nil {
-			ports = append(ports, val)
-		}
-	}
-
-	return ports, nil
+	// Enumerate real ports. Never fabricate COM1–COM4 when discovery fails.
+	return serial.GetPortsList()
 }
 
 // FindAvailableRFCOMMDevice is not needed on Windows but provided for compatibility

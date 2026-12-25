@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0.3 — 2026-12-25
+
+- Fix a crash when Connect was pressed and the serial port could not be opened. The error is now shown and the user can retry.
+- List only the serial ports Windows reports; never invent COM1–COM4.
+- Pass COM10 and higher to the serial library without a duplicate device prefix.
+- Add regression tests for a failed port open and for COM10+.
+
 ## v1.0.2
 
 - Use the owner's supplied Windows/ASK Edition artwork as the program icon; ICO sizes 16/32/48/256.
